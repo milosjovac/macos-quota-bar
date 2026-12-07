@@ -67,7 +67,7 @@ struct ClaudeCredentials {
         let status = SecItemCopyMatching(query as CFDictionary, &result)
         guard status == errSecSuccess, let data = result as? Data else {
             let reason = SecCopyErrorMessageString(status, nil) as String? ?? "Unknown Keychain error"
-            throw QuotaError(message: "Cannot read \(service) from Keychain (\(status)): \(reason). Choose Connect Claude to allow access. If the item is missing, sign in to Claude and open its Code tab first.")
+            throw QuotaError(message: "Cannot read \(service) from Keychain (\(status)): \(reason). Choose Claude → Connect Claude… in the quota menu and approve the macOS prompt using your Mac login password. If the item is missing, sign in to Claude and open its Code tab first.", needsConnection: true)
         }
         return data
     }

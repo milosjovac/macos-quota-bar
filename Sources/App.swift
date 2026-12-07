@@ -5,7 +5,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
     private let menu = NSMenu()
     private var logos = [AITool: NSImage]()
-    private let logoSize: CGFloat = 14
+    private let logoSize: CGFloat = 12
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -17,7 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 logos[tool] = image
             }
         }
-        statusItem.button?.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+        statusItem.button?.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
         menu.delegate = self
         menu.autoenablesItems = false
         statusItem.menu = menu
@@ -33,7 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let title = NSMutableAttributedString()
         let tools = store.visible
         for (index, tool) in tools.enumerated() {
-            if index > 0 { title.append(NSAttributedString(string: "   ·   ")) }
+            if index > 0 { title.append(NSAttributedString(string: " · ")) }
             if let logo = logos[tool] {
                 let attachment = NSTextAttachment()
                 attachment.image = logo
@@ -43,13 +43,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             } else {
                 title.append(NSAttributedString(string: tool.name + " "))
             }
-            title.append(NSAttributedString(string: store.states[tool]!.title(now: Date())))
+            let state = store.states[tool]!
+            let text = state.title(now: Date())
+            if state.error == nil, let windows = state.response?.mainBucket?.menuBarWindows, !windows.isEmpty {
+                let pairs = text.components(separatedBy: " · ")
+                for (pairIndex, pair) in pairs.enumerated() {
+                    if pairIndex > 0 { title.append(NSAttributedString(string: " · ")) }
+                    let color: NSColor = windows[pairIndex].windowDurationMins == 300 ? .systemOrange : .systemCyan
+                    title.append(NSAttributedString(string: pair, attributes: [.foregroundColor: color]))
+                }
+            } else {
+                title.append(NSAttributedString(string: text))
+            }
         }
         if tools.isEmpty { title.append(NSAttributedString(string: "AI Quota")) }
         title.addAttribute(.font, value: font, range: NSRange(location: 0, length: title.length))
+        let countdownFont = NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .regular)
+        let countdownPattern = try! NSRegularExpression(pattern: #"(?<![\w.])(?:[0-9]+(?:\.[0-9]+)?[dhm]|reset pending|reset unknown)(?!\w)"#)
+        for match in countdownPattern.matches(in: title.string, range: NSRange(location: 0, length: title.length)) {
+            let range = match.range
+            title.addAttributes([
+                .font: countdownFont,
+                .baselineOffset: (font.capHeight - countdownFont.capHeight) / 2
+            ], range: range)
+        }
         if button.attributedTitle != title { button.attributedTitle = title }
         let description = tools.map { "\($0.name): \(store.states[$0]!.title(now: Date()))" }.joined(separator: "; ")
-        button.toolTip = description.isEmpty ? "Select tools in the menu" : description
         button.setAccessibilityLabel(description.isEmpty ? "AI Quota" : description)
     }
 

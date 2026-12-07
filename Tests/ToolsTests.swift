@@ -75,8 +75,29 @@ struct ToolsTests {
         assert(retried == Data("approved".utf8))
         let state = ToolState()
         state.response = usage.response
+        let displayNow = Date(timeIntervalSince1970: 1_000_000)
+        let weekly = QuotaWindow(usedPercent: 57, windowDurationMins: 10080, resetsAt: 1_276_480)
+        let hourly = QuotaWindow(usedPercent: 20, windowDurationMins: 300, resetsAt: 1_010_800)
+        func setWindows(_ primary: QuotaWindow?, _ secondary: QuotaWindow?) {
+            state.response = QuotaResponse(rateLimits: QuotaBucket(limitId: "codex", limitName: nil,
+                primary: primary, secondary: secondary), rateLimitsByLimitId: nil)
+        }
+        setWindows(hourly, weekly)
+        assert(state.title(now: displayNow) == "43% 3.2d · 80% 3h")
+        setWindows(weekly, hourly)
+        assert(state.title(now: displayNow) == "43% 3.2d · 80% 3h")
+        setWindows(weekly, nil)
+        assert(state.title(now: displayNow) == "43% 3.2d")
+        setWindows(hourly, nil)
+        assert(state.title(now: displayNow) == "80% 3h")
+        setWindows(weekly, QuotaWindow(usedPercent: 90, windowDurationMins: 300, resetsAt: 999_999))
+        assert(state.title(now: displayNow) == "43% 3.2d · ↻ reset pending")
+        setWindows(nil, nil)
+        assert(state.title(now: displayNow) == "—")
         state.error = "offline"
         assert(state.title(now: now) == "— !")
+        state.needsConnection = true
+        assert(state.title(now: now) == "Connect")
         print("Tool tests passed: detection selection, persistence, 10-second rotation, Claude parsing, account isolation, one-time Keychain access and stale errors.")
     }
 }

@@ -40,16 +40,19 @@ struct DisplaySelection {
 final class ToolState {
     var response: QuotaResponse?
     var error: String?
+    var needsConnection = false
     var refreshing = false
     var updatedAt: Date?
     var lastAttempt = Date.distantPast
     var nextAllowedRefresh = Date.distantPast
 
     func title(now: Date) -> String {
-        guard error == nil else { return "— !" }
-        guard let window = response?.mainBucket?.displayWindow else { return "—" }
-        guard !window.isExpired(now: now) else { return "↻" }
-        return "\(window.remaining.map { "\($0)%" } ?? "—") · \(window.countdown(now: now))"
+        guard error == nil else { return needsConnection ? "Connect" : "— !" }
+        guard let windows = response?.mainBucket?.menuBarWindows, !windows.isEmpty else { return "—" }
+        return windows.map { window in
+            let percent = window.isExpired(now: now) ? "↻" : window.remaining.map { "\($0)%" } ?? "—"
+            return "\(percent) \(window.countdown(now: now))"
+        }.joined(separator: " · ")
     }
 }
 
@@ -78,7 +81,7 @@ final class QuotaStore {
             self.onChange?()
             for tool in self.installed {
                 let state = self.states[tool]!
-                let expired = state.response?.mainBucket?.displayWindow?.isExpired() ?? false
+                let expired = state.response?.mainBucket?.menuBarWindows.contains { $0.isExpired() } ?? false
                 let interval: TimeInterval = state.error == nil && expired ? 60 : 300
                 if Date().timeIntervalSince(state.lastAttempt) >= interval { self.refresh(tool) }
             }
@@ -139,8 +142,10 @@ final class QuotaStore {
                     state.response = response
                     state.updatedAt = Date()
                     state.error = nil
+                    state.needsConnection = false
                 case .failure(let error):
                     state.error = error.localizedDescription
+                    state.needsConnection = (error as? QuotaError)?.needsConnection ?? false
                     if let interval = (error as? QuotaError)?.retryAfter {
                         state.nextAllowedRefresh = Date().addingTimeInterval(interval)
                     }

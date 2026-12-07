@@ -4,9 +4,11 @@ import Darwin
 struct QuotaError: LocalizedError {
     let message: String
     let retryAfter: TimeInterval?
-    init(message: String, retryAfter: TimeInterval? = nil) {
+    let needsConnection: Bool
+    init(message: String, retryAfter: TimeInterval? = nil, needsConnection: Bool = false) {
         self.message = message
         self.retryAfter = retryAfter
+        self.needsConnection = needsConnection
     }
     var errorDescription: String? { message }
 }

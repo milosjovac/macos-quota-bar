@@ -14,7 +14,7 @@ Click the menu bar quota to open the standard macOS menu:
 
 Selections and display mode persist between launches. Newly detected tools appear in the menu; Codex is selected by default. Missing tools do not appear in rotation, while saved selections are retained for when they are installed again.
 
-The longest quota window is shown in the menu bar, typically weekly. Each tool’s submenu also shows available shorter windows and model-specific limits. Countdown days use one decimal; intervals below a day use hours or minutes. All logos are white, 14 points, and vertically centered with the text.
+The menu bar shows the longest quota window (typically weekly), followed by the five-hour window when available: `[icon] 43% 3.2d · 80% 3h`. A lone five-hour window appears only once. Each percentage/countdown pair shares a color: cyan for the longer window and orange for the five-hour window; separators remain neutral. Each tool’s submenu also shows available shorter windows and model-specific limits. Countdown days use one decimal; intervals below a day use hours or minutes. Logos are white at 12 points. Percentages use 11-point text, with reset countdowns at 9 points and vertically centered.
 
 ## Build and run
 
@@ -45,7 +45,7 @@ Automatic checks do not request Keychain dialogs. If access is unavailable, clic
 
 ## Refresh and failure behavior
 
-Each tool refreshes independently every five minutes and on waking. A failed tool does not hide the other tool. Errors show `— !` in the menu bar, with connection details and clearly marked last known values in the menu. After a reset passes, successful sources retry once a minute until fresh usage arrives; the app does not assume a reset means 100% remaining. Claude HTTP 429 responses pause requests for at least five minutes (or longer when specified by the server). Quota data stays in memory.
+Each tool refreshes independently every five minutes and on waking. A failed tool does not hide the other tool. Keychain access errors show `Connect`; other errors show `— !` in the menu bar, with connection details and clearly marked last known values in the menu. After a reset passes, successful sources retry once a minute until fresh usage arrives; the app does not assume a reset means 100% remaining. Claude HTTP 429 responses pause requests for at least five minutes (or longer when specified by the server). Quota data stays in memory.
 
 ## Diagnostics
 

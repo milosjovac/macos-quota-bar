@@ -38,6 +38,15 @@ struct QuotaBucket: Decodable {
     let secondary: QuotaWindow?
 
     var windows: [QuotaWindow] { [primary, secondary].compactMap { $0 } }
+    var menuBarWindows: [QuotaWindow] {
+        guard let longest = displayWindow else { return [] }
+        if longest.windowDurationMins != 300,
+           let fiveHour = windows.first(where: { $0.windowDurationMins == 300 }) {
+            return [longest, fiveHour]
+        }
+        return [longest]
+    }
+
     var displayWindow: QuotaWindow? {
         windows.max { ($0.windowDurationMins ?? 0) < ($1.windowDurationMins ?? 0) }
     }
